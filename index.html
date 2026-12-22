@@ -41,6 +41,9 @@ button.main:disabled{opacity:.5;cursor:wait}
 .hidden{display:none}
 .spin{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:s 0.9s linear infinite;margin:10px auto}
 @keyframes s{to{transform:rotate(360deg)}}
+.pbar{width:100%;height:4px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:14px}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--em));border-radius:4px;transition:width .3s}
+.psub{margin-top:8px;font-size:12px;color:var(--muted);min-height:16px}
 </style>
 </head>
 <body>
@@ -79,7 +82,9 @@ button.main:disabled{opacity:.5;cursor:wait}
   <!-- Cargando -->
   <div id="vLoad" class="hidden" style="text-align:center">
     <div class="spin"></div>
-    <div class="msg" id="mLoad">Cargando…</div>
+    <div class="msg ok" id="mLoad">Preparando tu cartera…</div>
+    <div class="pbar"><i id="pBar"></i></div>
+    <div class="psub" id="pSub"></div>
   </div>
 </div>
 
@@ -94,6 +99,8 @@ const P='__dp_'; // prefijo de claves propias del cargador
 const $=id=>document.getElementById(id);
 const show=v=>{['vLogin','vSetup','vLoad'].forEach(x=>$(x).classList.toggle('hidden',x!==v));};
 const msg=(id,t,c)=>{const e=$(id);e.textContent=t||'';e.className='msg'+(c?' '+c:'');};
+// Pantalla de carga: el mismo texto de principio a fin; abajo, el paso y la barra (la app sigue desde el 15 %)
+const step=(t,p)=>{msg('mLoad','Preparando tu cartera…','ok');$('pSub').textContent=t||'';$('pBar').style.width=(p||0)+'%';};
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 
@@ -205,7 +212,7 @@ function appKeys(){const out=[];for(let i=0;i<LS.length;i++){const k=LS.key(i);i
 function snapshot(){const items={};appKeys().forEach(k=>items[k]=LS.getItem(k));return items;}
 
 async function boot(){
-  show('vLoad');msg('mLoad','Descargando tu dashboard…');
+  show('vLoad');step('Descargando',5);
   let html=null;
   try{
     const r=await gh(`/repos/${OWNER}/${DATA}/contents/app.html?ref=${BRANCH}`,{headers:{'Accept':'application/vnd.github.raw+json'}});
@@ -221,7 +228,7 @@ async function boot(){
     status='offline';
   }
 
-  msg('mLoad','Sincronizando datos…');
+  step('Sincronizando datos',12);
   try{
     const d=await getText(DATA,'data.json');
     const m=meta();
